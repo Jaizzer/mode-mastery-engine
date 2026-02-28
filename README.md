@@ -1,6 +1,10 @@
 # Mode Architecture Pro | Master Edition
 
+**[Try It Now](https://jaizzer.github.io/mode-mastery-engine/)**
+
 **Mode Architecture Pro** is a high-performance training tool designed for musicians and composers to master the relationship between parent scales (Major and Natural Minor) and their derivative modes. It focuses on speed, accuracy, and mental visualization.
+
+<img src="Demo.png" width="500"/>    
 
 ---
 
