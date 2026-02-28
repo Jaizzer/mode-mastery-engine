@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Mode Architecture Pro | Master Edition</title>
+	<style>
+		:root {
+			--bg: #0f172a;
+			--panel: rgba(30, 41, 59, 0.7);
+			--accent: #38bdf8;
+			--success: #22c55e;
+			--error: #ef4444;
+			--text: #f8fafc;
+			--selected: #6366f1;
+			--button-bg: rgba(255, 255, 255, 0.05);
+			--drawer-width: 280px;
+		}
+
+		body {
+			font-family: 'Inter', system-ui, sans-serif;
+			background-color: var(--bg);
+			color: var(--text);
+			display: flex;
+			justify-content: center;
+			align-items: center;
+			min-height: 100vh;
+			margin: 0;
+			overflow-x: hidden;
+			padding: 16px;
+			box-sizing: border-box;
+		}
+
+		.menu-btn {
+			position: fixed;
+			top: 20px;
+			left: 20px;
+			z-index: 1001;
+			background: var(--panel);
+			border: 1px solid rgba(255, 255, 255, 0.1);
+			color: white;
+			padding: 0 15px;
+			height: 40px;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			border-radius: 12px;
+			cursor: pointer;
+			backdrop-filter: blur(10px);
+			font-weight: 600;
+		}
+
+		.drawer {
+			position: fixed;
+			top: 0;
+			left: calc(-1 * var(--drawer-width) - 20px);
+			width: var(--drawer-width);
+			height: 100%;
+			background: #1e293b;
+			z-index: 1000;
+			transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+			padding: 80px 24px 40px;
+			box-sizing: border-box;
+			box-shadow: 10px 0 30px rgba(0, 0, 0, 0.5);
+			overflow-y: auto;
+		}
+
+		.drawer.open {
+			left: 0;
+		}
+
+		.drawer-section {
+			margin-bottom: 24px;
+			border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+			padding-bottom: 15px;
+		}
+
+		.drawer-section label {
+			display: block;
+			font-size: 0.65rem;
+			text-transform: uppercase;
+			color: var(--accent);
+			font-weight: 800;
+			margin-bottom: 10px;
+		}
+
+		select,
+		input[type="number"] {
+			width: 100%;
+			background: rgba(0, 0, 0, 0.3);
+			border: 1px solid rgba(255, 255, 255, 0.15);
+			color: white;
+			padding: 10px 12px;
+			border-radius: 8px;
+			margin-bottom: 12px;
+			outline: none;
+			font-size: 0.9rem;
+			box-sizing: border-box;
+			appearance: none;
+		}
+
+		select {
+			background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='white'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+			background-repeat: no-repeat;
+			background-position: right 12px center;
+			background-size: 16px;
+			padding-right: 40px;
+		}
+
+		.filter-grid {
+			display: grid;
+			grid-template-columns: repeat(4, 1fr);
+			gap: 5px;
+			margin-bottom: 10px;
+		}
+
+		.filter-btn {
+			padding: 8px 0;
+			font-size: 0.7rem;
+			border-radius: 6px;
+			background: rgba(255, 255, 255, 0.05);
+			border: 1px solid rgba(255, 255, 255, 0.1);
+			color: rgba(255, 255, 255, 0.4);
+		}
+
+		.filter-btn.active {
+			background: var(--accent);
+			color: #000;
+			font-weight: 800;
+			border-color: var(--accent);
+		}
+
+		.glass-panel {
+			background: var(--panel);
+			backdrop-filter: blur(12px);
+			border: 2px solid rgba(255, 255, 255, 0.1);
+			padding: 1.8rem;
+			border-radius: 28px;
+			width: 100%;
+			max-width: 580px;
+			text-align: center;
+			box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+			position: relative;
+			transition: all 0.3s ease;
+			box-sizing: border-box;
+		}
+
+		.panel-correct {
+			border-color: var(--success) !important;
+			box-shadow: 0 0 30px rgba(34, 197, 94, 0.4), 0 25px 50px -12px rgba(0, 0, 0, 0.8) !important;
+		}
+
+		.panel-error {
+			border-color: var(--error) !important;
+			box-shadow: 0 0 30px rgba(239, 68, 68, 0.4), 0 25px 50px -12px rgba(0, 0, 0, 0.8) !important;
+		}
+
+		.blur {
+			filter: blur(5px);
+			pointer-events: none;
+		}
+
+		.timer-row {
+			display: flex;
+			justify-content: space-between;
+			margin-bottom: 15px;
+			font-family: monospace;
+		}
+
+		.t-val {
+			font-weight: 900;
+			font-size: 1.2rem;
+		}
+
+		#q-timer {
+			color: var(--accent);
+		}
+
+		#s-timer {
+			color: #fbbf24;
+		}
+
+		.challenge-container {
+			margin-bottom: 1.5rem;
+			padding: 1.5rem;
+			background: linear-gradient(135deg, rgba(56, 189, 248, 0.1), rgba(99, 102, 241, 0.1));
+			border-radius: 20px;
+			border: 1px solid rgba(255, 255, 255, 0.05);
+		}
+
+		.challenge {
+			font-size: 2rem;
+			font-weight: 900;
+			color: #fff;
+			margin: 0.5rem 0;
+			letter-spacing: -0.5px;
+		}
+
+		.grid-label {
+			font-size: 0.65rem;
+			text-transform: uppercase;
+			color: var(--accent);
+			font-weight: 800;
+			text-align: left;
+			margin: 20px 0 10px;
+			opacity: 0.8;
+		}
+
+		.grid {
+			display: grid;
+			grid-template-columns: repeat(6, 1fr);
+			gap: 8px;
+		}
+
+		.modes-grid {
+			grid-template-columns: repeat(4, 1fr);
+		}
+
+		@media (max-width: 500px) {
+			.grid {
+				grid-template-columns: repeat(4, 1fr);
+			}
+
+			.modes-grid {
+				grid-template-columns: repeat(2, 1fr);
+			}
+
+			.challenge {
+				font-size: 1.5rem;
+			}
+
+			.glass-panel {
+				padding: 1.2rem;
+			}
+		}
+
+		button {
+			background: var(--button-bg);
+			border: 1px solid rgba(255, 255, 255, 0.1);
+			color: white;
+			padding: 14px 2px;
+			border-radius: 12px;
+			cursor: pointer;
+			font-size: 0.85rem;
+			font-weight: 600;
+			transition: all 0.2s;
+		}
+
+		button:active {
+			transform: scale(0.95);
+		}
+
+		button.active {
+			background: var(--selected);
+			border-color: var(--accent);
+			box-shadow: 0 0 15px rgba(99, 102, 241, 0.4);
+		}
+
+		.stats-footer {
+			margin-top: 25px;
+			padding-top: 15px;
+			border-top: 1px solid rgba(255, 255, 255, 0.1);
+			display: flex;
+			justify-content: space-between;
+			font-size: 0.8rem;
+			font-family: monospace;
+		}
+
+		.toast {
+			position: fixed;
+			top: 20px;
+			right: -300px;
+			padding: 16px 28px;
+			border-radius: 12px;
+			font-weight: 800;
+			z-index: 2000;
+			transition: right 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+			box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+			display: block;
+		}
+
+		.toast.show {
+			right: 20px;
+		}
+
+		.timer-low {
+			color: var(--error) !important;
+			animation: shake 0.2s infinite;
+		}
+
+		@keyframes shake {
+
+			0%,
+			100% {
+				transform: translateX(0);
+			}
+
+			25% {
+				transform: translateX(2px);
+			}
+
+			75% {
+				transform: translateX(-2px);
+			}
+		}
+
+		.toggle-row {
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			margin-bottom: 12px;
+			font-size: 0.8rem;
+		}
+
+		input[type="checkbox"] {
+			width: 18px;
+			height: 18px;
+			cursor: pointer;
+			accent-color: var(--accent);
+		}
+	</style>
+</head>
+
+<body>
+	<button class="menu-btn" onclick="toggleDrawer()">☰</button>
+	<div id="toast" class="toast"></div>
+
+	<aside class="drawer" id="settings-drawer">
+		<div class="drawer-section">
+			<label>Theory Context</label>
+			<select id="root-select" onchange="saveAndForce()"></select>
+			<select id="type-select" onchange="saveAndForce()">
+				<option value="MAJOR">Major Parent</option>
+				<option value="MINOR">Minor Parent</option>
+			</select>
+			<div class="toggle-row">
+				<span>Accidental Pref.</span>
+				<select id="accidental-pref" style="width: auto; margin: 0;" onchange="updateNoteNaming(); saveSettings();">
+					<option value="flat">Flat (♭)</option>
+					<option value="sharp">Sharp (#)</option>
+					<option value="both">Both (F#/G♭)</option>
+				</select>
+			</div>
+			<div class="toggle-row">
+				<span>Lock Root Key</span>
+				<input type="checkbox" id="lock-toggle" onchange="saveSettings()">
+			</div>
+		</div>
+
+		<div class="drawer-section">
+			<label>Included Degrees</label>
+			<div class="filter-grid" id="degree-filters">
+				<button class="filter-btn active" data-idx="0" onclick="toggleFilter(0)">1st</button>
+				<button class="filter-btn active" data-idx="1" onclick="toggleFilter(1)">2nd</button>
+				<button class="filter-btn active" data-idx="2" onclick="toggleFilter(2)">3rd</button>
+				<button class="filter-btn active" data-idx="3" onclick="toggleFilter(3)">4th</button>
+				<button class="filter-btn active" data-idx="4" onclick="toggleFilter(4)">5th</button>
+				<button class="filter-btn active" data-idx="5" onclick="toggleFilter(5)">6th</button>
+				<button class="filter-btn active" data-idx="6" onclick="toggleFilter(6)">7th</button>
+			</div>
+		</div>
+
+		<div class="drawer-section">
+			<label>Question Timer</label>
+			<div class="toggle-row">
+				<span style="font-size: 0.7rem; opacity: 0.8;">Disable Countdown</span>
+				<input type="checkbox" id="disable-q-toggle" onchange="resetTimers(); saveSettings();">
+			</div>
+			<div id="q-input-wrap">
+				<div style="font-size:0.7rem; opacity:0.6; margin-bottom:5px;">Seconds</div>
+				<input type="number" id="q-timer-input" value="10" min="0" step="0.5" onchange="resetTimers(); saveSettings();">
+			</div>
+		</div>
+
+		<div class="drawer-section">
+			<label>Session Timer</label>
+			<div class="toggle-row">
+				<span style="font-size: 0.7rem; opacity: 0.8;">Disable Limit</span>
+				<input type="checkbox" id="disable-s-toggle" onchange="resetTimers(); saveSettings();">
+			</div>
+			<div id="s-input-wrap">
+				<div style="font-size:0.7rem; opacity:0.6; margin-bottom:5px;">Minutes</div>
+				<input type="number" id="s-timer-input" value="5" min="0" onchange="resetTimers(); saveSettings();">
+			</div>
+		</div>
+
+		<div class="drawer-section">
+			<label>Grid Behavior</label>
+			<div class="toggle-row">
+				<span>Shuffle Notes</span>
+				<input type="checkbox" id="note-shuffle-toggle" onchange="renderGrids(); saveSettings();">
+			</div>
+			<div class="toggle-row">
+				<span>Shuffle Modes</span>
+				<input type="checkbox" id="mode-shuffle-toggle" onchange="renderGrids(); saveSettings();">
+			</div>
+		</div>
+
+		<button onclick="toggleDrawer()" style="width:100%; background:var(--accent); color:black; margin-top:10px; padding: 12px; font-weight: 800;">CLOSE & START</button>
+	</aside>
+
+	<div class="glass-panel" id="main-panel">
+		<div class="timer-row">
+			<div id="q-display-box">Q: <span id="q-timer" class="t-val">--</span></div>
+			<div id="s-display-box">SESSION: <span id="s-timer" class="t-val">--</span></div>
+		</div>
+
+		<div class="challenge-container">
+			<div id="parent-display" style="opacity: 0.5; font-size: 0.7rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase;">--</div>
+			<div class="challenge">The <span id="display-degree" style="color:var(--accent)">--</span>?</div>
+		</div>
+
+		<div class="grid-label">1. Select Correct Note</div>
+		<div class="grid" id="note-grid"></div>
+
+		<div class="grid-label">2. Select Correct Mode</div>
+		<div class="grid modes-grid" id="mode-grid"></div>
+
+		<div class="stats-footer">
+			<span>SCORE: <span id="score" style="color:var(--accent)">0</span></span>
+			<span>STREAK: <span id="streak" style="color:var(--success)">0</span></span>
+		</div>
+	</div>
+
+	<script>
+		const notesFlat = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
+		const notesSharp = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+		const notesBoth = ["C", "C#/Db", "D", "D#/Eb", "E", "F", "F#/Gb", "G", "G#/Ab", "A", "A#/Bb", "B"];
+
+		const baseModes = ["Ionian", "Dorian", "Phrygian", "Lydian", "Mixolydian", "Aeolian", "Locrian"];
+		const majorInt = [0, 2, 4, 5, 7, 9, 11];
+		const minorInt = [0, 2, 3, 5, 7, 8, 10];
+		const minorNames = ["Aeolian", "Locrian", "Ionian", "Dorian", "Phrygian", "Lydian", "Mixolydian"];
+
+		let state = {
+			currentRoot: "",
+			currentType: "MAJOR",
+			currentModeIdx: 0,
+			selectedNote: "",
+			selectedMode: "",
+			score: 0,
+			streak: 0,
+			isProcessing: false,
+			qTime: 0,
+			sTime: 0,
+			sessionActive: false,
+			qInterval: null,
+			sInterval: null,
+			allowedDegrees: [0, 1, 2, 3, 4, 5, 6],
+			activeNotes: notesFlat
+		};
+
+		function saveSettings() {
+			const settings = {
+				root: document.getElementById('root-select').value,
+				type: document.getElementById('type-select').value,
+				accidental: document.getElementById('accidental-pref').value,
+				lock: document.getElementById('lock-toggle').checked,
+				degrees: state.allowedDegrees,
+				disableQ: document.getElementById('disable-q-toggle').checked,
+				qVal: document.getElementById('q-timer-input').value,
+				disableS: document.getElementById('disable-s-toggle').checked,
+				sVal: document.getElementById('s-timer-input').value,
+				shuffleN: document.getElementById('note-shuffle-toggle').checked,
+				shuffleM: document.getElementById('mode-shuffle-toggle').checked
+			};
+			localStorage.setItem('modeArchSettings', JSON.stringify(settings));
+		}
+
+		function loadSettings() {
+			const saved = localStorage.getItem('modeArchSettings');
+			if (!saved) return;
+			const s = JSON.parse(saved);
+
+			document.getElementById('accidental-pref').value = s.accidental || 'flat';
+			updateNoteNaming(); // Rebuilds root select
+
+			document.getElementById('root-select').value = s.root || 'C';
+			document.getElementById('type-select').value = s.type || 'MAJOR';
+			document.getElementById('lock-toggle').checked = !!s.lock;
+
+			state.allowedDegrees = s.degrees || [0, 1, 2, 3, 4, 5, 6];
+			document.querySelectorAll('.filter-btn').forEach(btn => {
+				const idx = parseInt(btn.getAttribute('data-idx'));
+				btn.classList.toggle('active', state.allowedDegrees.includes(idx));
+			});
+
+			document.getElementById('disable-q-toggle').checked = !!s.disableQ;
+			document.getElementById('q-timer-input').value = s.qVal || 10;
+			document.getElementById('disable-s-toggle').checked = !!s.disableS;
+			document.getElementById('s-timer-input').value = s.sVal || 5;
+			document.getElementById('note-shuffle-toggle').checked = !!s.shuffleN;
+			document.getElementById('mode-shuffle-toggle').checked = !!s.shuffleM;
+		}
+
+		function saveAndForce() {
+			saveSettings();
+			forceNewQuestion();
+		}
+
+		function toggleDrawer() {
+			const d = document.getElementById('settings-drawer');
+			const p = document.getElementById('main-panel');
+			d.classList.toggle('open');
+			p.classList.toggle('blur');
+		}
+
+		function updateNoteNaming() {
+			const pref = document.getElementById('accidental-pref').value;
+			if (pref === 'flat') state.activeNotes = notesFlat;
+			else if (pref === 'sharp') state.activeNotes = notesSharp;
+			else state.activeNotes = notesBoth;
+
+			const rootSel = document.getElementById('root-select');
+			const currentVal = rootSel.value || "C";
+			rootSel.innerHTML = '<option value="RANDOM">🎲 Random Root</option>';
+			state.activeNotes.forEach(n => {
+				let opt = document.createElement('option');
+				opt.value = opt.innerText = n;
+				rootSel.appendChild(opt);
+			});
+			rootSel.value = currentVal;
+			renderGrids();
+		}
+
+		function toggleFilter(idx) {
+			const btn = document.querySelector(`.filter-btn[data-idx="${idx}"]`);
+			if (state.allowedDegrees.includes(idx)) {
+				if (state.allowedDegrees.length > 1) {
+					state.allowedDegrees = state.allowedDegrees.filter(d => d !== idx);
+					btn.classList.remove('active');
+				} else {
+					showToast("Select at least one", "var(--error)");
+				}
+			} else {
+				state.allowedDegrees.push(idx);
+				btn.classList.add('active');
+			}
+			saveAndForce();
+		}
+
+		function init() {
+			loadSettings(); // Tries to load. If fail, defaults in HTML take over.
+			if (!localStorage.getItem('modeArchSettings')) {
+				updateNoteNaming();
+				document.getElementById('root-select').value = "C";
+			}
+			resetTimers();
+		}
+
+		function resetTimers() {
+			clearInterval(state.qInterval);
+			clearInterval(state.sInterval);
+			const qDisabled = document.getElementById('disable-q-toggle').checked;
+			const sDisabled = document.getElementById('disable-s-toggle').checked;
+			document.getElementById('q-input-wrap').style.opacity = qDisabled ? "0.3" : "1";
+			document.getElementById('s-input-wrap').style.opacity = sDisabled ? "0.3" : "1";
+			document.getElementById('q-display-box').style.visibility = qDisabled ? "hidden" : "visible";
+			document.getElementById('s-display-box').style.visibility = sDisabled ? "hidden" : "visible";
+
+			if (!sDisabled) {
+				const sInput = parseFloat(document.getElementById('s-timer-input').value);
+				if (sInput > 0) {
+					state.sTime = Math.floor(sInput * 60);
+					state.sessionActive = true;
+					startSessionTimer();
+				}
+			} else {
+				state.sessionActive = false;
+			}
+			forceNewQuestion();
+		}
+
+		function startSessionTimer() {
+			if (document.getElementById('disable-s-toggle').checked) return;
+			const updateSUI = () => {
+				const m = Math.floor(state.sTime / 60);
+				const s = state.sTime % 60;
+				document.getElementById('s-timer').innerText = `${m}:${s.toString().padStart(2, '0')}`;
+			};
+			updateSUI();
+			state.sInterval = setInterval(() => {
+				state.sTime--;
+				updateSUI();
+				if (state.sTime <= 0) {
+					clearInterval(state.sInterval);
+					clearInterval(state.qInterval);
+					state.isProcessing = true;
+					showToast("SESSION COMPLETE", "#6366f1");
+				}
+			}, 1000);
+		}
+
+		function startQuestionTimer() {
+			clearInterval(state.qInterval);
+			if (document.getElementById('disable-q-toggle').checked) return;
+			const qVal = parseFloat(document.getElementById('q-timer-input').value);
+			if (!qVal || qVal <= 0) return;
+			state.qTime = qVal;
+			const el = document.getElementById('q-timer');
+			const tick = () => {
+				el.innerText = state.qTime.toFixed(1);
+				el.classList.toggle('timer-low', state.qTime < 2);
+			};
+			tick();
+			state.qInterval = setInterval(() => {
+				state.qTime -= 0.1;
+				tick();
+				if (state.qTime <= 0) {
+					clearInterval(state.qInterval);
+					triggerPanelGlow('error');
+					showToast("⌛ TIME UP", "var(--error)");
+					handleFail(true, true);
+				}
+			}, 100);
+		}
+
+		function triggerPanelGlow(type) {
+			const panel = document.getElementById('main-panel');
+			const className = type === 'correct' ? 'panel-correct' : 'panel-error';
+			panel.classList.add(className);
+			setTimeout(() => panel.classList.remove(className), 600);
+		}
+
+		function handleFail(failNote, failMode) {
+			state.streak = 0;
+			document.getElementById('streak').innerText = 0;
+			state.isProcessing = true;
+			setTimeout(() => {
+				if (failNote) {
+					state.selectedNote = "";
+					Array.from(document.getElementById('note-grid').children).forEach(b => b.classList.remove('active'));
+				}
+				if (failMode) {
+					state.selectedMode = "";
+					Array.from(document.getElementById('mode-grid').children).forEach(b => b.classList.remove('active'));
+				}
+				state.isProcessing = false;
+				startQuestionTimer();
+			}, 800);
+		}
+
+		function renderGrids() {
+			const nS = document.getElementById('note-shuffle-toggle').checked;
+			const mS = document.getElementById('mode-shuffle-toggle').checked;
+			const nG = document.getElementById('note-grid');
+			const mG = document.getElementById('mode-grid');
+			nG.innerHTML = '';
+			mG.innerHTML = '';
+			(nS ? [...state.activeNotes].sort(() => Math.random() - 0.5) : state.activeNotes).forEach(n => {
+				const b = document.createElement('button');
+				b.innerText = n;
+				b.onclick = () => selectPart('note', n, b);
+				nG.appendChild(b);
+			});
+			(mS ? [...baseModes].sort(() => Math.random() - 0.5) : baseModes).forEach(m => {
+				const b = document.createElement('button');
+				b.innerText = m;
+				b.onclick = () => selectPart('mode', m, b);
+				mG.appendChild(b);
+			});
+		}
+
+		function selectPart(type, val, btn) {
+			if (state.isProcessing) return;
+			const container = document.getElementById(type === 'note' ? 'note-grid' : 'mode-grid');
+			Array.from(container.children).forEach(b => b.classList.remove('active'));
+			btn.classList.add('active');
+			if (type === 'note') state.selectedNote = val;
+			else state.selectedMode = val;
+			if (state.selectedNote && state.selectedMode) checkAnswer();
+		}
+
+		function forceNewQuestion() {
+			state.currentRoot = "";
+			newQuestion();
+		}
+
+		function newQuestion() {
+			if (!document.getElementById('disable-s-toggle').checked && state.sessionActive && state.sTime <= 0) return;
+			state.isProcessing = false;
+			state.currentType = document.getElementById('type-select').value;
+			const rootSel = document.getElementById('root-select').value;
+			if (rootSel !== "RANDOM") {
+				state.currentRoot = rootSel;
+			} else if (!document.getElementById('lock-toggle').checked || !state.currentRoot) {
+				state.currentRoot = state.activeNotes[Math.floor(Math.random() * 12)];
+			}
+			state.currentModeIdx = state.allowedDegrees[Math.floor(Math.random() * state.allowedDegrees.length)];
+			state.selectedNote = "";
+			state.selectedMode = "";
+			renderGrids();
+			document.getElementById('parent-display').innerText = `${state.currentRoot} ${state.currentType} PARENT`;
+			const ords = ["st", "nd", "rd", "th", "th", "th", "th"];
+			document.getElementById('display-degree').innerText = `${state.currentModeIdx + 1}${ords[state.currentModeIdx]} mode`;
+			startQuestionTimer();
+		}
+
+		function checkAnswer() {
+			state.isProcessing = true;
+			clearInterval(state.qInterval);
+			const intervals = state.currentType === "MAJOR" ? majorInt : minorInt;
+			const names = state.currentType === "MAJOR" ? baseModes : minorNames;
+			const rootIdx = state.activeNotes.indexOf(state.currentRoot);
+			const correctNote = state.activeNotes[(rootIdx + intervals[state.currentModeIdx]) % 12];
+			const correctMode = names[state.currentModeIdx];
+
+			const noteIsCorrect = state.selectedNote === correctNote;
+			const modeIsCorrect = state.selectedMode === correctMode;
+
+			if (noteIsCorrect && modeIsCorrect) {
+				state.score += 10;
+				state.streak++;
+				triggerPanelGlow('correct');
+				setTimeout(newQuestion, 600);
+			} else {
+				triggerPanelGlow('error');
+				handleFail(!noteIsCorrect, !modeIsCorrect);
+			}
+			document.getElementById('score').innerText = state.score;
+			document.getElementById('streak').innerText = state.streak;
+		}
+
+		function showToast(msg, color) {
+			const t = document.getElementById('toast');
+			t.innerText = msg;
+			t.style.backgroundColor = color;
+			t.classList.add('show');
+			setTimeout(() => t.classList.remove('show'), 1500);
+		}
+
+		init();
+	</script>
+</body>
+
+</html>
